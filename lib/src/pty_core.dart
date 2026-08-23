@@ -15,7 +15,8 @@ abstract class PtyCore {
 
   void resize(int width, int height);
 
-  // int get pid;
+  /// The process id of the child running in the pseudo-terminal.
+  int get pid;
 
   void write(List<int> data);
 

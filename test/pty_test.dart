@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:pty2/pty2.dart';
-import 'package:pty2/src/impl/windows.dart' if (dart.library.html) '';
 import 'package:test/test.dart';
 
 void main() {
@@ -78,47 +77,6 @@ void main() {
       Platform.isWindows ? anyOf(0, 1) : anyOf(0, 1, -1, 137),
     );
   });
-
-  if (Platform.isWindows) {
-    test('Windows Legacy Pipes Fallback - echo test', () async {
-      PtyCoreWindows.forceLegacyForTesting = true;
-      final pty = PseudoTerminal.start(_getShell(), []);
-
-      pty.write('echo legacy pipes fallback\r\n');
-      pty.write('exit 0\r\n');
-
-      final output = await pty.out.toList();
-      final fullOutput = output.join('');
-
-      expect(fullOutput, contains('legacy pipes fallback'));
-      expect(await pty.exitCode, 0);
-
-      PtyCoreWindows.forceLegacyForTesting = false;
-    });
-
-    test('Windows Legacy Pipes Fallback - resize does not crash', () async {
-      PtyCoreWindows.forceLegacyForTesting = true;
-      final pty = PseudoTerminal.start(_getShell(), []);
-
-      // In legacy mode, resize should gracefully no-op.
-      pty.resize(100, 100);
-      pty.kill();
-      await pty.exitCode;
-
-      PtyCoreWindows.forceLegacyForTesting = false;
-    });
-
-    test('Windows Race Condition - Read and Kill (Segfault check)', () async {
-      // We spawn a process, delay slightly to let the background isolate enter win32.ReadFile,
-      // and then call kill() from the main isolate which frees the pointer out from under it.
-      for (var i = 0; i < 20; i++) {
-        final pty = PseudoTerminal.start(_getShell(), []);
-        await Future.delayed(Duration(milliseconds: 5));
-        pty.kill();
-        await pty.exitCode;
-      }
-    });
-  }
 
   test('Resize sets exact winsize inside PTY child across platforms', () async {
     final pty = PseudoTerminal.start(Platform.executable, [_getHelperPath()]);

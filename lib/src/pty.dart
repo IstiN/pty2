@@ -19,9 +19,8 @@ abstract class BasePseudoTerminal implements PseudoTerminal {
     return _core.kill(signal);
   }
 
-  // int get pid {
-  //   return _core.pid;
-  // }
+  @override
+  int get pid => _core.pid;
 
   @override
   void write(String input) {
@@ -141,7 +140,7 @@ void _readUntilExit(_IsolateArgs<PtyCoreWorker> ctx) async {
 
   if (ctx.syncProcessed) {
     rp.listen((message) {
-      loopController.sink.add(message);
+      loopController.sink.add(message as bool);
     });
   }
   loopController.sink.add(true); //enable the first iteration

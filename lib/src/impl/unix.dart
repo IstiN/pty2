@@ -216,6 +216,9 @@ class PtyCoreUnix implements PtyCore, Finalizable {
     _finalizer.attach(this, _writeBuffer.cast(), detach: this);
   }
 
+  @override
+  int get pid => _pid;
+
   final int _pid;
   final int _ptm;
   static const _bufferSize = 81920;

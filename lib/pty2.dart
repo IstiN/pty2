@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:pty2/src/impl/unix.dart';
-import 'package:pty2/src/impl/windows.dart';
 import 'package:pty2/src/pty.dart';
 import 'package:pty2/src/pty_core.dart';
 
@@ -38,21 +37,17 @@ abstract class PseudoTerminal {
     late PtyCore core;
 
     if (Platform.isWindows) {
-      core = PtyCoreWindows.start(
-        executable,
-        arguments,
-        workingDirectory: workingDirectory,
-        environment: environment,
-      );
-    } else {
-      core = PtyCoreUnix.start(
-        executable,
-        arguments,
-        workingDirectory: workingDirectory,
-        environment: environment,
-        raw: raw,
-      );
+      // yoloit fork is Unix-only: Windows keeps using flutter_pty (ConPTY)
+      // because its dependency set pins win32 5.x.
+      throw UnsupportedError('pty2 (yoloit fork) does not support Windows');
     }
+    core = PtyCoreUnix.start(
+      executable,
+      arguments,
+      workingDirectory: workingDirectory,
+      environment: environment,
+      raw: raw,
+    );
 
     return BlockingPseudoTerminal(core, ackProcessed)..init();
   }
@@ -71,6 +66,9 @@ abstract class PseudoTerminal {
 
   /// A future that completes with the exit code of the process when it terminates.
   Future<int> get exitCode;
+
+  /// The process id of the process running in the pseudo-terminal.
+  int get pid;
 
   // int get pid {
   //   return _core.pid;
