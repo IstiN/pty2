@@ -1,8 +1,8 @@
 name: pty2
 description: Pty2 for Dart and Flutter. Provides the ability to create processes
   with pseudo terminal file descriptors.
-version: 0.5.3
-repository: https://github.com/jtmcdole/termui/tree/main/packages/pty2
+version: 0.5.8
+repository: https://github.com/IstiN/pty2
 
 environment:
   sdk: ">=3.11.0 <4.0.0"
@@ -10,6 +10,7 @@ environment:
 platforms:
   linux:
   macos:
+  windows:
 
 topics:
   - cli
@@ -20,6 +21,7 @@ topics:
 dependencies:
   ffi: ^2.2.0
   lints: ^6.1.0
+  win32: ^6.0.0
 
 dev_dependencies:
   coverage: ^1.15.1

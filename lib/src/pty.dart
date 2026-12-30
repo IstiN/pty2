@@ -9,16 +9,19 @@ import 'dart:typed_data';
 import 'package:pty2/pty2.dart';
 import 'package:pty2/src/pty_core.dart';
 
-abstract class BasePseudoTerminal implements PseudoTerminal {
+abstract base class BasePseudoTerminal implements PseudoTerminal {
   BasePseudoTerminal(this._core);
 
-  late final PtyCore _core;
+  final PtyCore _core;
 
   @override
   bool kill([ProcessSignal signal = ProcessSignal.sigterm]) {
     return _core.kill(signal);
   }
 
+  /// The spawned child's OS pid (vendored fork: upstream leaves this
+  /// commented out — exposed so embedders can SIGKILL-escalate a child
+  /// that ignored the cooperative `kill()`; gh-2208 wedge class).
   @override
   int get pid => _core.pid;
 
@@ -34,11 +37,14 @@ abstract class BasePseudoTerminal implements PseudoTerminal {
   }
 }
 
+@pragma('vm:never-inline')
+void _keepAlive(Object? o) {}
+
 /// An isolate based PseudoTerminal implementation. Performs better than
 /// PollingPseudoTerminal and requires less resource. However this prevents
 /// flutter hot reload from working. Ideal for release builds. The underlying
 /// PtyCore must be blocking.
-class BlockingPseudoTerminal extends BasePseudoTerminal {
+final class BlockingPseudoTerminal extends BasePseudoTerminal {
   BlockingPseudoTerminal(super._core, this._syncProcessed);
 
   late SendPort _sendPort;
@@ -59,7 +65,7 @@ class BlockingPseudoTerminal extends BasePseudoTerminal {
     );
     _exitCodeFuture = exitPort.first.then((value) {
       exitPort.close();
-      _core.kill();
+      _keepAlive(_core);
       return value as int;
     });
 
@@ -69,6 +75,7 @@ class BlockingPseudoTerminal extends BasePseudoTerminal {
       if (msg == null) {
         receivePort.close();
         _outStreamController.close();
+        _keepAlive(_core);
         return;
       }
       if (first) {
@@ -140,7 +147,7 @@ void _readUntilExit(_IsolateArgs<PtyCoreWorker> ctx) async {
 
   if (ctx.syncProcessed) {
     rp.listen((message) {
-      loopController.sink.add(message as bool);
+      loopController.sink.add(message);
     });
   }
   loopController.sink.add(true); //enable the first iteration
@@ -167,7 +174,7 @@ void _readUntilExit(_IsolateArgs<PtyCoreWorker> ctx) async {
   } finally {
     ctx.arg.free();
     rp.close();
+    await loopController.close();
+    ctx.sendPort.send(null);
   }
-  await loopController.close();
-  ctx.sendPort.send(null);
 }

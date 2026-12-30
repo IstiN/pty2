@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:pty2/src/impl/unix.dart';
+import 'package:pty2/src/impl/windows.dart';
 import 'package:pty2/src/pty.dart';
 import 'package:pty2/src/pty_core.dart';
 
@@ -12,7 +13,7 @@ export 'src/pty_error.dart';
 /// This class represents a pseudo-terminal (PTY), allowing you to interact
 /// with command-line applications programmatically as if they were running
 /// in a real terminal emulator.
-abstract class PseudoTerminal {
+abstract interface class PseudoTerminal {
   /// Internal testing flag to allow non-blocking PTY on Windows.
   /// If [blocking] is [true], the PseudoTerminal starts in blocking mode
   /// (better suited for flutter release mode), otherwise in polling mode
@@ -37,17 +38,21 @@ abstract class PseudoTerminal {
     late PtyCore core;
 
     if (Platform.isWindows) {
-      // yoloit fork is Unix-only: Windows keeps using flutter_pty (ConPTY)
-      // because its dependency set pins win32 5.x.
-      throw UnsupportedError('pty2 (yoloit fork) does not support Windows');
+      core = PtyCoreWindows.start(
+        executable,
+        arguments,
+        workingDirectory: workingDirectory,
+        environment: environment,
+      );
+    } else {
+      core = PtyCoreUnix.start(
+        executable,
+        arguments,
+        workingDirectory: workingDirectory,
+        environment: environment,
+        raw: raw,
+      );
     }
-    core = PtyCoreUnix.start(
-      executable,
-      arguments,
-      workingDirectory: workingDirectory,
-      environment: environment,
-      raw: raw,
-    );
 
     return BlockingPseudoTerminal(core, ackProcessed)..init();
   }
@@ -67,7 +72,8 @@ abstract class PseudoTerminal {
   /// A future that completes with the exit code of the process when it terminates.
   Future<int> get exitCode;
 
-  /// The process id of the process running in the pseudo-terminal.
+  /// The spawned child's OS pid (vendored fork: exposed for SIGKILL
+  /// escalation — see vendor/pty2/VENDORED.md).
   int get pid;
 
   // int get pid {
